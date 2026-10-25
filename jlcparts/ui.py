@@ -8,6 +8,7 @@ import click
 from jlcparts.datatables import buildtables, normalizeAttribute
 from jlcparts.kilncatalog import buildKiln
 from jlcparts.lcsc import pullPreferredComponents
+from jlcparts.lcscnames import lcscNames
 from jlcparts.partLib import (PartLibrary, PartLibraryDb, getLcscExtraNew,
                               loadJlcTable, loadJlcTableLazy, parsePrice)
 from jlcparts.sourceDb import SourceDb, migrateCache
@@ -371,6 +372,7 @@ cli.add_command(fetchDetails)
 cli.add_command(fetchDb)
 cli.add_command(fetchInStock)
 cli.add_command(buildKiln)
+cli.add_command(lcscNames)
 cli.add_command(fetchTable)
 cli.add_command(testComponent)
 

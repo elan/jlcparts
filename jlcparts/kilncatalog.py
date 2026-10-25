@@ -20,6 +20,7 @@ import time
 
 import click
 
+from . import lcscnames
 from .datatables import COMPONENT_SOURCE_SCHEMA, extractComponent, _isUsableCategory
 from .sourceDb import SourceDb
 from .taxonomy import normalize_category_pair
@@ -109,6 +110,20 @@ def writeSnapshot(path, build, ops):
         return {"sha256": hashlib.sha256(f.read()).hexdigest(), "bytes": os.path.getsize(path)}
 
 
+def categoryEntries(registry, counts, lcscAnswers):
+    """The index's category list: every category in use, with LCSC's names for it where known."""
+    entries = []
+    for (c, s), i in sorted(registry.cats.items(), key=lambda kv: kv[1]):
+        if i not in counts:
+            continue
+        entry = {"id": i, "category": c, "subcategory": s, "count": counts[i]}
+        names = lcscnames.namesFor(lcscAnswers.get(lcscnames.key(c, s), {}), s)
+        if names:
+            entry["lcsc"] = names
+        entries.append(entry)
+    return entries
+
+
 def check(previousParts, newParts, force, report):
     problems = []
     if newParts < FLOOR:
@@ -129,7 +144,9 @@ def check(previousParts, newParts, force, report):
 @click.option("--ignoreoldstock", type=int, default=120,
     help="Leave out parts that haven't been in stock for this many days")
 @click.option("--force", is_flag=True, help="Publish even if the size check fails")
-def buildKiln(db, outdir, previous, ignoreoldstock, force):
+@click.option("--lcscnames", "lcscnamesPath", type=click.Path(dir_okay=False), default=lcscnames.DEFAULT_PATH,
+    help="LCSC's names for the categories, recorded by `jlcparts lcscnames`")
+def buildKiln(db, outdir, previous, ignoreoldstock, force, lcscnamesPath):
     """
     Write Kiln's catalog for DB into OUTDIR: a snapshot and the index.json naming it.
     """
@@ -157,8 +174,7 @@ def buildKiln(db, outdir, previous, ignoreoldstock, force):
         "format": FORMAT, "build": build, "parts": len(rows),
         "snapshot": {"file": name, "build": build, "parts": len(rows), **meta},
         "deltas": [],
-        "categories": [{"id": i, "category": c, "subcategory": s, "count": counts[i]}
-                       for (c, s), i in sorted(registry.cats.items(), key=lambda kv: kv[1]) if i in counts],
+        "categories": categoryEntries(registry, counts, lcscnames.load(lcscnamesPath)),
     }
     with open(os.path.join(outdir, "index.json"), "w") as f:
         json.dump(index, f, separators=(",", ":"))

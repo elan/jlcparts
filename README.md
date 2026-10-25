@@ -129,6 +129,21 @@ $ PYTHONPATH=. pytest -q test/test_attribute_section_scan.py \
     --attribute-all-strings
 ```
 
+### LCSC Category Names for Kiln
+
+Kiln lets you find a JLC category by what LCSC calls it. The names come from
+`jlcparts/data/lcsc_names.json`, which `buildkiln` reads; the nightly build
+never asks LCSC itself. A new JLC category has no LCSC names until you record
+them by hand, from any published snapshot:
+
+```
+$ jlcparts lcscnames snapshot-<build>.jsonl.gz
+```
+
+That probes only categories the file doesn't have yet. Pass `--all` to probe
+every category again, which picks up LCSC renaming its own categories. LCSC
+throttles hard, so a full run is slow. Commit the updated file.
+
 ## The Page Is Broken!
 
 Feel free to open an issue on GitHub.
