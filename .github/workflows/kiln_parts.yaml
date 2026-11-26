@@ -85,7 +85,13 @@ jobs:
           mkdir save
           zip -q -s 50m save/cache.zip cache.sqlite3
           if [ -f parts.checkpoint.json ]; then cp parts.checkpoint.json save/; fi
-          aws s3 cp --recursive --no-progress save/ "$CACHE/$prefix/"
+          # R2 occasionally fails a multipart upload (InvalidPart); retry the whole copy, which
+          # just overwrites whatever already landed.
+          for attempt in 1 2 3; do
+            if aws s3 cp --recursive --no-progress save/ "$CACHE/$prefix/"; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "Upload failed (attempt $attempt), retrying in 30s"; sleep 30
+          done
           printf %s "$prefix" | aws s3 cp - "$CACHE/LATEST"
           rm -rf save
           # Keep the newest few for rollback: point LATEST at an older prefix to restore it.
